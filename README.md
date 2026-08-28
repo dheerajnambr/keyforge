@@ -91,7 +91,7 @@ sequenceDiagram
         WC -->> App: 256-bit AES key
         App ->> WC: Encrypt — AES-256-GCM
         WC -->> App: Ciphertext + authentication tag
-        App -->> U: KF1.&lt;salt&gt;.&lt;iv&gt;.&lt;ciphertext&gt;
+        App -->> U: KF1.[salt].[iv].[ciphertext]
     end
 
     rect rgba(34, 211, 238, 0.08)
