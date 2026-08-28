@@ -1,0 +1,1442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Keyforge — generate strong random passwords, memorable passphrases and PINs, analyze their strength, and encrypt or decrypt text. Runs entirely in your browser.">
+<title>Keyforge</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%237c5cff'/%3E%3Cstop offset='1' stop-color='%2322d3ee'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M32 12l14 6v10c0 9-6 15-14 18-8-3-14-9-14-18V18z' fill='none' stroke='white' stroke-width='4' stroke-linejoin='round'/%3E%3Ccircle cx='32' cy='28' r='4.5' fill='white'/%3E%3Crect x='30' y='31' width='4' height='9' rx='2' fill='white'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap">
+</head>
+<body>
+<style>
+  :root {
+    --bg: #070a14;
+    --bg-2: #0b101f;
+    --glass: rgba(255, 255, 255, 0.045);
+    --glass-2: rgba(255, 255, 255, 0.07);
+    --line: rgba(255, 255, 255, 0.09);
+    --line-hi: rgba(255, 255, 255, 0.18);
+    --text: #eef1fa;
+    --text-dim: #8b93ad;
+    --violet: #7c5cff;
+    --cyan: #22d3ee;
+    --grad: linear-gradient(100deg, #7c5cff, #22d3ee);
+    --digit: #4fd8e8;
+    --symbol: #ff7ab8;
+    --good: #34d399;
+    --warn: #fbbf24;
+    --bad: #f87171;
+  }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { color-scheme: dark; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Sora", "Helvetica Neue", Arial, sans-serif;
+    overflow-x: hidden;
+    padding: 36px 20px 70px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    position: relative;
+  }
+
+  /* aurora backdrop */
+  .aurora { position: fixed; inset: 0; z-index: -1; overflow: hidden; background: var(--bg); }
+  .aurora::before, .aurora::after {
+    content: "";
+    position: absolute;
+    width: 60vmax; height: 60vmax;
+    border-radius: 50%;
+    filter: blur(90px);
+    opacity: 0.32;
+  }
+  .aurora::before {
+    background: radial-gradient(circle, #6d28d9 0%, transparent 60%);
+    top: -22vmax; left: -12vmax;
+    animation: drift1 22s ease-in-out infinite alternate;
+  }
+  .aurora::after {
+    background: radial-gradient(circle, #0e7490 0%, transparent 60%);
+    bottom: -25vmax; right: -15vmax;
+    animation: drift2 26s ease-in-out infinite alternate;
+  }
+  @keyframes drift1 { to { transform: translate(9vmax, 7vmax) scale(1.15); } }
+  @keyframes drift2 { to { transform: translate(-8vmax, -6vmax) scale(1.1); } }
+  .grid-lines {
+    position: fixed; inset: 0; z-index: -1;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+    background-size: 44px 44px;
+    mask-image: radial-gradient(ellipse 90% 70% at 50% 30%, #000 30%, transparent 75%);
+    -webkit-mask-image: radial-gradient(ellipse 90% 70% at 50% 30%, #000 30%, transparent 75%);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .aurora::before, .aurora::after { animation: none; }
+  }
+
+  .masthead {
+    width: 100%;
+    max-width: 1060px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 26px;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand .mark {
+    width: 38px; height: 38px;
+    border-radius: 11px;
+    background: var(--grad);
+    display: grid; place-items: center;
+    box-shadow: 0 0 24px rgba(124, 92, 255, 0.5);
+  }
+  .brand .mark svg { width: 20px; height: 20px; stroke: #fff; fill: none; stroke-width: 2; }
+  .brand h1 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+  .brand h1 em {
+    font-style: normal;
+    background: var(--grad);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .headnav { display: flex; align-items: center; gap: 10px; }
+  .hbtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    padding: 7px 16px 7px 8px;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: var(--text);
+    background: var(--glass);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    transition: border-color 0.15s, box-shadow 0.15s, transform 0.12s;
+  }
+  .hbtn:hover {
+    border-color: var(--cyan);
+    box-shadow: 0 0 18px rgba(34, 211, 238, 0.3);
+    transform: translateY(-1px);
+  }
+  .hbtn:active { transform: scale(0.97); }
+  .hbtn:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+  .hbtn .ic {
+    flex: none;
+    width: 24px; height: 24px;
+    border-radius: 8px;
+    background: var(--grad);
+    display: grid; place-items: center;
+    box-shadow: 0 0 12px rgba(124, 92, 255, 0.45);
+  }
+  .hbtn .ic svg { width: 13px; height: 13px; stroke: #fff; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* ---------- about modal ---------- */
+  .overlay {
+    position: fixed; inset: 0; z-index: 50;
+    background: rgba(4, 6, 12, 0.72);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    display: grid; place-items: center;
+    padding: 20px;
+  }
+  .modal {
+    position: relative;
+    width: 100%;
+    max-width: 460px;
+    max-height: 86vh;
+    overflow-y: auto;
+    background: var(--bg-2);
+    border: 1px solid var(--line-hi);
+    border-radius: 20px;
+    padding: 30px 28px 26px;
+    box-shadow: 0 40px 100px rgba(0, 0, 0, 0.6);
+    animation: modalin 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @keyframes modalin { from { opacity: 0; transform: translateY(14px) scale(0.97); } }
+  .mclose {
+    position: absolute; top: 14px; right: 14px;
+    width: 32px; height: 32px;
+    font-size: 18px; line-height: 1;
+    color: var(--text-dim);
+    background: var(--glass);
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    cursor: pointer;
+  }
+  .mclose:hover { color: var(--text); border-color: var(--line-hi); }
+  .mhead { display: flex; align-items: center; gap: 14px; margin-bottom: 6px; }
+  .mhead .mark {
+    width: 44px; height: 44px; border-radius: 13px;
+    background: var(--grad);
+    display: grid; place-items: center;
+    box-shadow: 0 0 24px rgba(124, 92, 255, 0.5);
+  }
+  .mhead .mark svg { width: 24px; height: 24px; stroke: #fff; fill: none; stroke-width: 2; }
+  .mhead h3 { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
+  .vpill {
+    display: inline-block;
+    margin-top: 3px;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 11px;
+    color: var(--cyan);
+    border: 1px solid rgba(34, 211, 238, 0.4);
+    border-radius: 999px;
+    padding: 2px 10px;
+  }
+  .modal .mdesc { font-size: 13px; color: var(--text-dim); line-height: 1.65; margin: 12px 0 18px; }
+  .minfo { display: grid; gap: 0; border-top: 1px solid var(--line); }
+  .minfo .mrow {
+    display: grid;
+    grid-template-columns: 110px 1fr;
+    gap: 12px;
+    padding: 10px 2px;
+    border-bottom: 1px solid var(--line);
+    font-size: 13px;
+  }
+  .minfo .mk { color: var(--text-dim); font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; align-self: center; }
+  .minfo .mv { color: var(--text); }
+  .minfo .mv a { color: var(--cyan); text-decoration: none; }
+  .minfo .mv a:hover { text-decoration: underline; }
+  .mfoot { margin-top: 16px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .mfoot .abtn { text-decoration: none; font-size: 12px; }
+
+  /* ---------- layout ---------- */
+  .app {
+    width: 100%;
+    max-width: 1060px;
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    gap: 22px;
+    align-items: start;
+  }
+  @media (max-width: 900px) { .app { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--glass);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255,255,255,0.06);
+  }
+
+  /* ---------- generator ---------- */
+  .gen { padding: 26px; display: grid; gap: 22px; }
+
+  .display {
+    position: relative;
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: 15px;
+    padding: 22px 20px 18px;
+    overflow: hidden;
+  }
+  .display::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border-radius: 15px;
+    padding: 1px;
+    background: var(--grad);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    mask-composite: exclude;
+    opacity: 0.55;
+    pointer-events: none;
+  }
+  #password {
+    font-family: "JetBrains Mono", "SF Mono", Consolas, monospace;
+    font-size: clamp(17px, 2.6vw, 24px);
+    font-weight: 500;
+    line-height: 1.5;
+    word-break: break-all;
+    min-height: 1.5em;
+    cursor: pointer;
+    user-select: all;
+  }
+  #password .d { color: var(--digit); }
+  #password .s { color: var(--symbol); }
+  #password.pop span { animation: rise 0.3s both; }
+  #password.pop span:nth-child(2n) { animation-delay: 0.03s; }
+  #password.pop span:nth-child(3n) { animation-delay: 0.06s; }
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: none; }
+  }
+  .display .actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 14px;
+  }
+  .abtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 9px 16px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    background: var(--glass-2);
+    border: 1px solid var(--line-hi);
+    border-radius: 10px;
+    cursor: pointer;
+    transition: transform 0.12s, box-shadow 0.15s, border-color 0.15s;
+  }
+  .abtn:hover { border-color: var(--cyan); box-shadow: 0 0 16px rgba(34, 211, 238, 0.25); }
+  .abtn:active { transform: scale(0.96); }
+  .abtn.primary {
+    background: var(--grad);
+    border-color: transparent;
+    color: #fff;
+    box-shadow: 0 6px 22px rgba(124, 92, 255, 0.45);
+  }
+  .abtn.primary:hover { box-shadow: 0 8px 30px rgba(124, 92, 255, 0.65); }
+  .abtn svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2; }
+  .abtn.copied { border-color: var(--good); color: var(--good); }
+  .abtn:focus-visible, .seg button:focus-visible, .switch input:focus-visible + .track {
+    outline: 2px solid var(--cyan);
+    outline-offset: 2px;
+  }
+  #regen.spin svg { animation: spin 0.45s ease; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* tabs */
+  .seg {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 5px;
+  }
+  .seg button {
+    padding: 10px 0;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    background: transparent;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: color 0.15s, background 0.2s, box-shadow 0.2s;
+  }
+  .seg button:hover { color: var(--text); }
+  .seg button[aria-selected="true"] {
+    color: #fff;
+    background: var(--grad);
+    box-shadow: 0 4px 18px rgba(124, 92, 255, 0.4);
+  }
+
+  /* length */
+  .lenrow { display: grid; gap: 12px; }
+  .lenhead { display: flex; justify-content: space-between; align-items: center; }
+  .label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+  }
+  .lenhead output {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 24px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    background: var(--grad);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 8px;
+    border-radius: 4px;
+    background: linear-gradient(to right, #7c5cff 0%, #22d3ee var(--fill, 30%), rgba(255,255,255,0.1) var(--fill, 30%));
+    outline: none;
+    cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    background: #fff;
+    border: none;
+    box-shadow: 0 0 0 5px rgba(34, 211, 238, 0.25), 0 2px 10px rgba(0,0,0,0.5);
+    cursor: grab;
+    transition: box-shadow 0.15s;
+  }
+  input[type="range"]::-webkit-slider-thumb:hover { box-shadow: 0 0 0 8px rgba(34, 211, 238, 0.3), 0 2px 10px rgba(0,0,0,0.5); }
+  input[type="range"]::-moz-range-thumb {
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    background: #fff;
+    border: none;
+    box-shadow: 0 0 0 5px rgba(34, 211, 238, 0.25), 0 2px 10px rgba(0,0,0,0.5);
+    cursor: grab;
+  }
+  input[type="range"]:focus-visible { outline: 2px solid var(--cyan); outline-offset: 5px; }
+
+  /* switches */
+  .optgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  @media (max-width: 520px) { .optgrid { grid-template-columns: 1fr; } }
+  .switch {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 13px 15px;
+    background: var(--glass);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .switch:hover { border-color: var(--line-hi); background: var(--glass-2); }
+  .switch .lab { display: flex; flex-direction: column; gap: 3px; }
+  .switch .lab .name { font-size: 13px; font-weight: 600; }
+  .switch .sub {
+    font-size: 11px;
+    color: var(--text-dim);
+    font-family: "JetBrains Mono", monospace;
+  }
+  .switch input { position: absolute; opacity: 0; width: 0; height: 0; }
+  .switch .track {
+    flex: none;
+    width: 42px; height: 24px;
+    border-radius: 12px;
+    background: rgba(255,255,255,0.12);
+    position: relative;
+    transition: background 0.2s, box-shadow 0.2s;
+  }
+  .switch .track::after {
+    content: "";
+    position: absolute;
+    top: 3px; left: 3px;
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    background: #cfd4e4;
+    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.2s;
+  }
+  .switch input:checked + .track {
+    background: var(--grad);
+    box-shadow: 0 0 14px rgba(124, 92, 255, 0.5);
+  }
+  .switch input:checked + .track::after { transform: translateX(18px); background: #fff; }
+
+  /* ---------- cipher ---------- */
+  .cipher { display: grid; gap: 14px; }
+  .cipher .clabel {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+  }
+  .cipher textarea, .cipher input[type="password"], .cipher input[type="text"] {
+    width: 100%;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 13px;
+    color: var(--text);
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 12px 14px;
+    outline: none;
+    resize: vertical;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .cipher textarea:focus, .cipher input:focus {
+    border-color: var(--cyan);
+    box-shadow: 0 0 14px rgba(34, 211, 238, 0.2);
+  }
+  .cipher .keyrow { display: flex; gap: 8px; align-items: stretch; }
+  .cipher .keyrow input { flex: 1; }
+  .cipher .cbtns { display: flex; gap: 8px; }
+  .cipher .cout {
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 14px;
+    display: grid;
+    gap: 10px;
+  }
+  .cipher .cout .otext {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 13px;
+    line-height: 1.55;
+    word-break: break-all;
+    white-space: pre-wrap;
+    max-height: 180px;
+    overflow-y: auto;
+  }
+  .cipher .cout .orow { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .cipher .cerr {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--bad);
+    border: 1px solid rgba(248, 113, 113, 0.35);
+    background: rgba(248, 113, 113, 0.08);
+    border-radius: 10px;
+    padding: 10px 14px;
+  }
+  .cipher .hint { font-size: 11px; color: var(--text-dim); line-height: 1.6; }
+
+  /* ---------- analysis panel ---------- */
+  .panel { padding: 26px; display: grid; gap: 20px; }
+  .panel h2 {
+    margin: 0;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .panel h2::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+
+  .gaugewrap { display: grid; place-items: center; position: relative; }
+  .gauge-svg { width: 230px; max-width: 100%; }
+  .gauge-center {
+    position: absolute;
+    top: 52%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center;
+  }
+  .gauge-center .score {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 46px;
+    font-weight: 700;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+  .gauge-center .of { font-size: 12px; color: var(--text-dim); font-family: "JetBrains Mono", monospace; }
+  .gauge-center .verdict {
+    margin-top: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  .statrow { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .stat {
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 13px 15px;
+    display: grid;
+    gap: 4px;
+  }
+  .stat .k { font-size: 10px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-dim); }
+  .stat .v { font-family: "JetBrains Mono", monospace; font-size: 16px; font-weight: 700; }
+  .stat .v small { font-size: 11px; color: var(--text-dim); font-weight: 400; }
+
+  .comp { display: grid; gap: 9px; }
+  .comp .row { display: grid; grid-template-columns: 74px 1fr 26px; align-items: center; gap: 10px; }
+  .comp .name { font-size: 11px; color: var(--text-dim); font-weight: 600; letter-spacing: 0.05em; }
+  .comp .barbg { height: 7px; border-radius: 4px; background: rgba(255,255,255,0.07); overflow: hidden; }
+  .comp .bar { height: 100%; border-radius: 4px; width: 0%; transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
+  .comp .n { font-family: "JetBrains Mono", monospace; font-size: 12px; color: var(--text-dim); text-align: right; font-variant-numeric: tabular-nums; }
+  .comp .b-u .bar { background: #a78bfa; }
+  .comp .b-l .bar { background: #7c5cff; }
+  .comp .b-d .bar { background: var(--digit); }
+  .comp .b-s .bar { background: var(--symbol); }
+
+  .checks { display: grid; gap: 8px; }
+  .check { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--text-dim); }
+  .check .tick {
+    flex: none;
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    border: 1.5px solid var(--line-hi);
+    display: grid; place-items: center;
+    transition: background 0.2s, border-color 0.2s;
+  }
+  .check .tick svg { width: 10px; height: 10px; stroke: #06251a; stroke-width: 3; fill: none; opacity: 0; }
+  .check.ok { color: var(--text); }
+  .check.ok .tick { background: var(--good); border-color: var(--good); }
+  .check.ok .tick svg { opacity: 1; }
+
+  /* history */
+  .history { display: grid; gap: 8px; }
+  .histhead { display: flex; justify-content: space-between; align-items: center; }
+  .histhead button {
+    font-family: inherit;
+    font-size: 11px;
+    color: var(--text-dim);
+    background: none; border: none;
+    cursor: pointer;
+    text-decoration: underline;
+  }
+  .histhead button:hover { color: var(--bad); }
+  .history ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  .history li {
+    display: flex; align-items: center; gap: 10px;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 12px;
+    color: var(--text-dim);
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    padding: 9px 12px;
+    cursor: pointer;
+    transition: border-color 0.15s, color 0.15s;
+  }
+  .history li:hover { border-color: var(--cyan); color: var(--text); }
+  .history li .pw { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .history li .bits { flex: none; font-size: 10px; color: var(--cyan); }
+  .history .empty { cursor: default; border-style: dashed; }
+  .history .empty:hover { border-color: var(--line); color: var(--text-dim); }
+
+  .foot {
+    max-width: 1060px;
+    margin-top: 22px;
+    font-size: 12px;
+    color: var(--text-dim);
+    text-align: center;
+    line-height: 1.7;
+  }
+  .foot p { margin: 0 0 8px; }
+  .foot .maker {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 18px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--glass);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+  .foot .maker strong {
+    background: var(--grad);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    font-weight: 700;
+  }
+  .foot .maker a { color: var(--cyan); text-decoration: none; }
+  .foot .maker a:hover { text-decoration: underline; }
+
+  .toast {
+    position: fixed;
+    bottom: 28px; left: 50%;
+    transform: translate(-50%, 12px);
+    background: rgba(13, 18, 33, 0.95);
+    border: 1px solid var(--good);
+    border-radius: 11px;
+    padding: 11px 20px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--good);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s, transform 0.2s;
+    backdrop-filter: blur(10px);
+    z-index: 10;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+</style>
+
+<div class="aurora"></div>
+<div class="grid-lines"></div>
+
+<header class="masthead">
+  <div class="brand">
+    <div class="mark"><svg viewBox="0 0 24 24"><path d="M12 3l7 2.9v5.3c0 4.4-2.9 7.4-7 8.9-4.1-1.5-7-4.5-7-8.9V5.9z" stroke-linejoin="round"/><circle cx="12" cy="10.3" r="2.1"/><path d="M12 12.6v3.2" stroke-linecap="round"/></svg></div>
+    <h1>Key<em>forge</em></h1>
+  </div>
+  <div class="headnav">
+    <a class="hbtn" href="help.html" id="helpbtn">
+      <span class="ic"><svg viewBox="0 0 24 24"><path d="M12 21c-1.5-1.2-3.5-2-6-2V5c2.5 0 4.5.8 6 2 1.5-1.2 3.5-2 6-2v14c-2.5 0-4.5.8-6 2z"/><line x1="12" y1="7" x2="12" y2="21"/></svg></span>
+      Help
+    </a>
+    <button class="hbtn" id="aboutbtn">
+      <span class="ic"><svg viewBox="0 0 24 24"><path d="M12 3l1.9 5.3L19 10l-5.1 1.7L12 17l-1.9-5.3L5 10l5.1-1.7z"/><path d="M18.5 15.5l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/></svg></span>
+      About
+    </button>
+  </div>
+</header>
+
+<div class="app">
+  <!-- ============ GENERATOR ============ -->
+  <main class="card gen">
+    <div class="display">
+      <div id="password" title="Click to copy" role="textbox" aria-readonly="true" aria-label="Generated password"></div>
+      <div class="actions">
+        <button class="abtn" id="copy" aria-label="Copy password">
+          <svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+          Copy
+        </button>
+        <button class="abtn primary" id="regen" aria-label="Regenerate password" title="Space also reforges">
+          <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.3"/><path d="M21 3v6h-6"/></svg>
+          Forge
+        </button>
+      </div>
+    </div>
+
+    <nav class="seg" role="tablist" aria-label="Password mode">
+      <button role="tab" aria-selected="true" data-mode="random">Random</button>
+      <button role="tab" aria-selected="false" data-mode="phrase">Passphrase</button>
+      <button role="tab" aria-selected="false" data-mode="pin">PIN</button>
+      <button role="tab" aria-selected="false" data-mode="cipher">Cipher</button>
+    </nav>
+
+    <div class="lenrow">
+      <div class="lenhead">
+        <span class="label" id="lenlabel">Length</span>
+        <output id="lenout">20</output>
+      </div>
+      <input type="range" id="length" min="8" max="64" value="20" aria-labelledby="lenlabel">
+    </div>
+
+    <div class="optgrid" id="optgrid">
+      <label class="switch" data-modes="random">
+        <span class="lab"><span class="name">Uppercase</span><span class="sub">A B C D E</span></span>
+        <input type="checkbox" id="upper" checked><span class="track"></span>
+      </label>
+      <label class="switch" data-modes="random">
+        <span class="lab"><span class="name">Lowercase</span><span class="sub">a b c d e</span></span>
+        <input type="checkbox" id="lower" checked><span class="track"></span>
+      </label>
+      <label class="switch" data-modes="random">
+        <span class="lab"><span class="name">Digits</span><span class="sub">0 1 2 3 4</span></span>
+        <input type="checkbox" id="digits" checked><span class="track"></span>
+      </label>
+      <label class="switch" data-modes="random">
+        <span class="lab"><span class="name">Special characters</span><span class="sub">! @ # $ %</span></span>
+        <input type="checkbox" id="symbols" checked><span class="track"></span>
+      </label>
+      <label class="switch" data-modes="random">
+        <span class="lab"><span class="name">Skip look-alikes</span><span class="sub">no O 0 l 1 I</span></span>
+        <input type="checkbox" id="noambig"><span class="track"></span>
+      </label>
+      <label class="switch" data-modes="random">
+        <span class="lab"><span class="name">No repeats</span><span class="sub">char max twice</span></span>
+        <input type="checkbox" id="norepeat"><span class="track"></span>
+      </label>
+
+      <label class="switch" data-modes="phrase" hidden>
+        <span class="lab"><span class="name">Capitalize words</span><span class="sub">EmberCanyon</span></span>
+        <input type="checkbox" id="capwords" checked><span class="track"></span>
+      </label>
+      <label class="switch" data-modes="phrase" hidden>
+        <span class="lab"><span class="name">Append number</span><span class="sub">…drift42</span></span>
+        <input type="checkbox" id="phrasenum" checked><span class="track"></span>
+      </label>
+    </div>
+
+    <div class="cipher" id="cipherbox" hidden>
+      <div>
+        <label class="clabel" for="cin">Text · or paste a KF1 blob to decrypt</label>
+        <textarea id="cin" rows="5" spellcheck="false"
+          placeholder="Type any text to encrypt, or paste a KF1.… blob to decrypt"></textarea>
+      </div>
+      <div>
+        <label class="clabel" for="ckey">Passphrase</label>
+        <div class="keyrow">
+          <input type="password" id="ckey" autocomplete="off" spellcheck="false"
+            placeholder="Only key that can decrypt — do not lose it">
+          <button class="abtn" id="ckeyshow" aria-label="Show or hide passphrase">Show</button>
+          <button class="abtn" id="usepw" title="Use the current forged password as passphrase">Use forged</button>
+        </div>
+      </div>
+      <div class="cbtns">
+        <button class="abtn primary" id="encbtn">
+          <svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+          Encrypt
+        </button>
+        <button class="abtn" id="decbtn">
+          <svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0"/></svg>
+          Decrypt
+        </button>
+      </div>
+      <div class="cout" id="coutwrap" hidden>
+        <div class="orow">
+          <span class="clabel" id="coutlabel">Encrypted</span>
+          <button class="abtn" id="ccopy">Copy</button>
+        </div>
+        <div class="otext" id="cout"></div>
+      </div>
+      <div class="cerr" id="cerr" hidden></div>
+      <p class="hint">
+        <strong>Keep your passphrase safe.</strong> It is the only key to your encrypted data —
+        if it is lost, the data cannot be recovered by anyone.
+      </p>
+    </div>
+  </main>
+
+  <!-- ============ ANALYSIS ============ -->
+  <aside class="card panel">
+    <h2>Security analysis</h2>
+
+    <div class="gaugewrap">
+      <svg class="gauge-svg" viewBox="0 0 200 170" aria-hidden="true">
+        <defs>
+          <linearGradient id="ggrad" x1="0%" y1="100%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#f87171"/>
+            <stop offset="35%" stop-color="#fbbf24"/>
+            <stop offset="70%" stop-color="#22d3ee"/>
+            <stop offset="100%" stop-color="#34d399"/>
+          </linearGradient>
+        </defs>
+        <path id="track" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="13" stroke-linecap="round"/>
+        <path id="arc" fill="none" stroke="url(#ggrad)" stroke-width="13" stroke-linecap="round"/>
+        <g id="ticks" stroke="rgba(255,255,255,0.22)" stroke-width="1.5"></g>
+        <g id="needle" style="transition: transform 0.7s cubic-bezier(0.34, 1.3, 0.5, 1); transform-origin: 100px 100px;">
+          <line x1="100" y1="100" x2="100" y2="38" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>
+          <circle cx="100" cy="100" r="5.5" fill="#fff"/>
+          <circle cx="100" cy="100" r="2.5" fill="#0b101f"/>
+        </g>
+      </svg>
+      <div class="gauge-center" style="top:auto; bottom: 4px; transform: translateX(-50%);">
+        <div class="score" id="scorenum">0</div>
+        <div class="of">security score / 100</div>
+        <div class="verdict" id="verdict">—</div>
+      </div>
+    </div>
+
+    <div class="statrow">
+      <div class="stat">
+        <span class="k">Entropy</span>
+        <span class="v"><span id="bits">0</span> <small>bits</small></span>
+      </div>
+      <div class="stat">
+        <span class="k">Time to crack</span>
+        <span class="v" id="crack" style="font-size:13px;">—</span>
+      </div>
+    </div>
+
+    <h2>Composition</h2>
+    <div class="comp" id="comp">
+      <div class="row b-u"><span class="name">UPPER</span><div class="barbg"><div class="bar"></div></div><span class="n">0</span></div>
+      <div class="row b-l"><span class="name">lower</span><div class="barbg"><div class="bar"></div></div><span class="n">0</span></div>
+      <div class="row b-d"><span class="name">digits</span><div class="barbg"><div class="bar"></div></div><span class="n">0</span></div>
+      <div class="row b-s"><span class="name">symbols</span><div class="barbg"><div class="bar"></div></div><span class="n">0</span></div>
+    </div>
+
+    <h2>Checklist</h2>
+    <div class="checks" id="checks">
+      <div class="check" data-c="len"><span class="tick"><svg viewBox="0 0 24 24"><path d="M4 12l6 6L20 6"/></svg></span>12+ characters</div>
+      <div class="check" data-c="mix"><span class="tick"><svg viewBox="0 0 24 24"><path d="M4 12l6 6L20 6"/></svg></span>3+ character classes</div>
+      <div class="check" data-c="ent"><span class="tick"><svg viewBox="0 0 24 24"><path d="M4 12l6 6L20 6"/></svg></span>60+ bits of entropy</div>
+      <div class="check" data-c="run"><span class="tick"><svg viewBox="0 0 24 24"><path d="M4 12l6 6L20 6"/></svg></span>No 3-char runs or repeats</div>
+    </div>
+
+    <div class="history">
+      <div class="histhead">
+        <h2 style="flex:1;">Recent · this browser</h2>
+        <button id="clearhist">Clear</button>
+      </div>
+      <ul id="histlist"></ul>
+    </div>
+  </aside>
+</div>
+
+<footer class="foot">
+  <p class="maker">
+    Forged with care by <strong>Dheeraj</strong>
+    · <a href="mailto:dheerajnambr@gmail.com">dheerajnambr@gmail.com</a>
+  </p>
+</footer>
+
+<div class="overlay" id="aboutoverlay" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="abouttitle">
+    <button class="mclose" id="aboutclose" aria-label="Close">×</button>
+    <div class="mhead">
+      <div class="mark"><svg viewBox="0 0 24 24"><path d="M12 3l7 2.9v5.3c0 4.4-2.9 7.4-7 8.9-4.1-1.5-7-4.5-7-8.9V5.9z" stroke-linejoin="round"/><circle cx="12" cy="10.3" r="2.1"/><path d="M12 12.6v3.2" stroke-linecap="round"/></svg></div>
+      <div>
+        <h3 id="abouttitle">Keyforge</h3>
+        <span class="vpill">v1.2.0</span>
+      </div>
+    </div>
+    <p class="mdesc">
+      A fully client-side password toolkit — generate strong random passwords,
+      memorable passphrases and PINs, analyze their strength, and encrypt or
+      decrypt text with a passphrase. Everything runs in your browser; nothing
+      is ever sent over the network.
+    </p>
+    <div class="minfo">
+      <div class="mrow"><span class="mk">Author</span><span class="mv">Dheeraj</span></div>
+      <div class="mrow"><span class="mk">Contact</span><span class="mv"><a href="mailto:dheerajnambr@gmail.com">dheerajnambr@gmail.com</a></span></div>
+      <div class="mrow"><span class="mk">Version</span><span class="mv">1.2.0 · August 2026</span></div>
+      <div class="mrow"><span class="mk">Modes</span><span class="mv">Random · Passphrase · PIN · Cipher</span></div>
+      <div class="mrow"><span class="mk">Privacy</span><span class="mv">All generation and encryption run in your browser — nothing is transmitted to or stored on any server.</span></div>
+    </div>
+    <div class="mfoot">
+      <a class="abtn" href="help.html">Help &amp; documentation</a>
+      <span style="font-size:11px; color:var(--text-dim);">Forged with care</span>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast">Copied to clipboard</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var WORDS = ("ember canyon drift falcon marble tundra velvet copper anchor bramble cinder dapple " +
+    "fathom glacier harbor ingot juniper kestrel lantern meadow nectar orchid pebble quiver raven " +
+    "saffron thicket umber vessel walnut yonder zephyr aspen basalt cobalt dovetail ellipse flint " +
+    "garnet hemlock iris jasper krill lichen mesa nimbus onyx prairie quartz ridge sequoia timber " +
+    "ultra vortex willow xenon yarrow zenith arbor breeze crag dune eddy fjord grove heath inlet " +
+    "jetty knoll lagoon moor notch oasis pine quay reef shoal tarn upland vale wharf yew atlas " +
+    "beacon compass delta engine forge gable hinge iron joist keel lattice mast north oar pulley " +
+    "rudder spoke tiller upsurge valve winch axle bolt crank dynamo easel funnel gear hoist " +
+    "jack kiln lever mill nozzle oxide piston quill rotor spring turbine urn vane wedge yoke " +
+    "amber birch cedar dogwood elm fern ginkgo hazel ivy jade kelp laurel maple nettle oak " +
+    "poplar quince rowan spruce teak umbra vine wisteria yucca acorn berry clover dahlia " +
+    "evening frost gleam horizon indigo jubilee kindle lumen meridian nightfall opal prism").split(/\s+/);
+
+  var SETS = {
+    upper: "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+    lower: "abcdefghijklmnopqrstuvwxyz",
+    digits: "0123456789",
+    symbols: "!@#$%^&*()-_=+[]{};:,.?/"
+  };
+  var AMBIG = /[O0Il1|`'"~]/g;
+
+  var el = function (id) { return document.getElementById(id); };
+  var pwEl = el("password"), lenEl = el("length"), lenOut = el("lenout"),
+      lenLabel = el("lenlabel"), toastEl = el("toast"), histList = el("histlist");
+
+  var mode = "random";
+  var current = "";
+  var toastTimer = null;
+
+  /* ---------- crypto helpers ---------- */
+  function rand(max) {
+    var lim = Math.floor(0x100000000 / max) * max;
+    var buf = new Uint32Array(1);
+    do { crypto.getRandomValues(buf); } while (buf[0] >= lim);
+    return buf[0] % max;
+  }
+  function shuffle(arr) {
+    for (var i = arr.length - 1; i > 0; i--) {
+      var j = rand(i + 1);
+      var t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+    }
+    return arr;
+  }
+
+  /* ---------- generators ---------- */
+  function activePools() {
+    var pools = [];
+    ["upper", "lower", "digits", "symbols"].forEach(function (k) {
+      if (!el(k).checked) return;
+      var s = SETS[k];
+      if (el("noambig").checked) s = s.replace(AMBIG, "");
+      if (s) pools.push(s);
+    });
+    return pools;
+  }
+  function genRandom(len) {
+    var pools = activePools();
+    if (!pools.length) return { pw: "", bits: 0 };
+    var all = pools.join("");
+    var noRepeat = el("norepeat").checked;
+    var counts = {}, chars = [];
+    pools.forEach(function (p) {
+      if (chars.length < len) {
+        var c = p[rand(p.length)];
+        chars.push(c); counts[c] = 1;
+      }
+    });
+    var guard = 0;
+    while (chars.length < len && guard < len * 60) {
+      guard++;
+      var c2 = all[rand(all.length)];
+      if (noRepeat && (counts[c2] || 0) >= 2) continue;
+      counts[c2] = (counts[c2] || 0) + 1;
+      chars.push(c2);
+    }
+    shuffle(chars);
+    return { pw: chars.join(""), bits: Math.round(len * Math.log2(all.length)) };
+  }
+  function genPhrase(count) {
+    var parts = [];
+    for (var i = 0; i < count; i++) {
+      var w = WORDS[rand(WORDS.length)];
+      if (el("capwords").checked) w = w[0].toUpperCase() + w.slice(1);
+      parts.push(w);
+    }
+    var bits = count * Math.log2(WORDS.length);
+    var pw = parts.join("");
+    if (el("phrasenum").checked) {
+      pw += String(rand(100));
+      bits += Math.log2(100);
+    }
+    return { pw: pw, bits: Math.round(bits) };
+  }
+  function genPin(len) {
+    var s = "";
+    for (var i = 0; i < len; i++) s += SETS.digits[rand(10)];
+    return { pw: s, bits: Math.round(len * Math.log2(10)) };
+  }
+
+  /* ---------- scoring ---------- */
+  function crackTime(bits) {
+    var secs = Math.pow(2, bits) / 2 / 1e10;
+    if (secs < 1) return "instant";
+    var units = [
+      [60, "sec"], [60, "min"], [24, "hr"], [365, "days"], [1000, "yrs"],
+      [1e6, "K yrs"], [1e6, "B yrs"], [Infinity, "T× yrs"]
+    ];
+    var val = secs, name = "sec";
+    for (var i = 0; i < units.length; i++) {
+      name = units[i][1];
+      if (val < units[i][0]) break;
+      val = val / units[i][0];
+    }
+    var n = val >= 100 ? Math.round(val).toLocaleString() : val >= 10 ? val.toFixed(0) : val.toFixed(1);
+    return n + " " + name;
+  }
+
+  /* ---------- gauge ---------- */
+  var START = -120, END = 120; // degrees, 0 = up
+  function polar(deg, r) {
+    var a = (deg - 90) * Math.PI / 180;
+    return [100 + r * Math.cos(a), 100 + r * Math.sin(a)];
+  }
+  function arcPath(fromDeg, toDeg, r) {
+    var p0 = polar(fromDeg, r), p1 = polar(toDeg, r);
+    var large = (toDeg - fromDeg) > 180 ? 1 : 0;
+    return "M " + p0[0].toFixed(2) + " " + p0[1].toFixed(2) +
+           " A " + r + " " + r + " 0 " + large + " 1 " +
+           p1[0].toFixed(2) + " " + p1[1].toFixed(2);
+  }
+  var R = 82;
+  el("track").setAttribute("d", arcPath(START, END, R));
+  // tick marks
+  (function () {
+    var g = el("ticks"), html = "";
+    for (var i = 0; i <= 10; i++) {
+      var deg = START + (END - START) * i / 10;
+      var o = polar(deg, R + 11), n = polar(deg, R + (i % 5 === 0 ? 17 : 14));
+      html += '<line x1="' + o[0].toFixed(1) + '" y1="' + o[1].toFixed(1) +
+              '" x2="' + n[0].toFixed(1) + '" y2="' + n[1].toFixed(1) + '"/>';
+    }
+    g.innerHTML = html;
+  })();
+
+  var scoreAnim = { cur: 0, raf: null };
+  function setGauge(score, tier, label, color) {
+    score = Math.max(0, Math.min(100, score));
+    var toDeg = START + (END - START) * score / 100;
+    if (score <= 0) el("arc").setAttribute("d", "");
+    else el("arc").setAttribute("d", arcPath(START, Math.max(START + 2, toDeg), R));
+    el("needle").style.transform = "rotate(" + toDeg + "deg)";
+    var v = el("verdict");
+    v.textContent = label;
+    v.style.color = color;
+    el("scorenum").style.color = color;
+    // count-up animation
+    cancelAnimationFrame(scoreAnim.raf);
+    var from = scoreAnim.cur, t0 = null;
+    function step(ts) {
+      if (!t0) t0 = ts;
+      var p = Math.min(1, (ts - t0) / 550);
+      p = 1 - Math.pow(1 - p, 3);
+      var val = Math.round(from + (score - from) * p);
+      el("scorenum").textContent = val;
+      if (p < 1) scoreAnim.raf = requestAnimationFrame(step);
+      else scoreAnim.cur = score;
+    }
+    scoreAnim.raf = requestAnimationFrame(step);
+  }
+
+  function analyze(pw, bits) {
+    // score: entropy dominates, capped contributions
+    var score = Math.min(100, Math.round(bits / 1.1));
+    var tier, label, color;
+    if (!pw) { tier = 0; label = "—"; color = "var(--text-dim)"; }
+    else if (score < 35) { tier = 1; label = "Weak"; color = "var(--bad)"; }
+    else if (score < 55) { tier = 2; label = "Fair"; color = "var(--warn)"; }
+    else if (score < 78) { tier = 3; label = "Strong"; color = "var(--cyan)"; }
+    else { tier = 4; label = "Fortress"; color = "var(--good)"; }
+    setGauge(pw ? score : 0, tier, label, color);
+
+    el("bits").textContent = bits;
+    el("crack").textContent = pw ? crackTime(bits) : "—";
+
+    // composition bars
+    var c = { u: 0, l: 0, d: 0, s: 0 };
+    for (var i = 0; i < pw.length; i++) {
+      var ch = pw[i];
+      if (ch >= "A" && ch <= "Z") c.u++;
+      else if (ch >= "a" && ch <= "z") c.l++;
+      else if (ch >= "0" && ch <= "9") c.d++;
+      else c.s++;
+    }
+    var total = Math.max(1, pw.length);
+    [["u", "b-u"], ["l", "b-l"], ["d", "b-d"], ["s", "b-s"]].forEach(function (pair) {
+      var row = document.querySelector("#comp ." + pair[1]);
+      row.querySelector(".bar").style.width = (c[pair[0]] / total * 100) + "%";
+      row.querySelector(".n").textContent = c[pair[0]];
+    });
+
+    // checklist
+    var classes = (c.u ? 1 : 0) + (c.l ? 1 : 0) + (c.d ? 1 : 0) + (c.s ? 1 : 0);
+    var hasRun = /(.)\1\1/.test(pw) ||
+      /(?:abc|bcd|cde|def|efg|123|234|345|456|567|678|789|012)/i.test(pw);
+    var checks = {
+      len: pw.length >= 12,
+      mix: classes >= 3 || mode === "phrase",
+      ent: bits >= 60,
+      run: pw.length > 0 && !hasRun
+    };
+    Object.keys(checks).forEach(function (k) {
+      document.querySelector('.check[data-c="' + k + '"]')
+        .classList.toggle("ok", !!checks[k]);
+    });
+  }
+
+  /* ---------- render ---------- */
+  function renderColored(pw) {
+    var frag = document.createDocumentFragment();
+    for (var i = 0; i < pw.length; i++) {
+      var ch = pw[i];
+      var span = document.createElement("span");
+      span.textContent = ch;
+      if (ch >= "0" && ch <= "9") span.className = "d";
+      else if (!/[a-zA-Z]/.test(ch)) span.className = "s";
+      frag.appendChild(span);
+    }
+    pwEl.textContent = "";
+    pwEl.appendChild(frag);
+  }
+
+  function sliderFill() {
+    var min = +lenEl.min, max = +lenEl.max, v = +lenEl.value;
+    lenEl.style.setProperty("--fill", ((v - min) / (max - min) * 100) + "%");
+    lenOut.textContent = v;
+  }
+
+  function generate(pushHist) {
+    if (mode === "cipher") return;
+    var v = +lenEl.value;
+    var r = mode === "random" ? genRandom(v) : mode === "phrase" ? genPhrase(v) : genPin(v);
+    current = r.pw;
+    renderColored(current);
+    analyze(current, current ? r.bits : 0);
+    pwEl.classList.remove("pop");
+    void pwEl.offsetWidth;
+    pwEl.classList.add("pop");
+    if (pushHist && current) saveHistory(current, r.bits);
+  }
+
+  /* ---------- clipboard ---------- */
+  function copyText(text, btn) {
+    var done = function () {
+      showToast();
+      if (btn) {
+        btn.classList.add("copied");
+        setTimeout(function () { btn.classList.remove("copied"); }, 1200);
+      }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text); done(); });
+    } else { fallbackCopy(text); done(); }
+  }
+  function fallbackCopy(text) {
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+  function showToast() {
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove("show"); }, 1600);
+  }
+
+  /* ---------- history ---------- */
+  function loadHistory() {
+    try { return JSON.parse(localStorage.getItem("keyforge-hist")) || []; }
+    catch (e) { return []; }
+  }
+  function saveHistory(pw, bits) {
+    var h = loadHistory();
+    h.unshift({ pw: pw, bits: bits });
+    h = h.slice(0, 5);
+    try { localStorage.setItem("keyforge-hist", JSON.stringify(h)); } catch (e) {}
+    renderHistory(h);
+  }
+  function renderHistory(h) {
+    histList.textContent = "";
+    if (!h.length) {
+      var li = document.createElement("li");
+      li.className = "empty";
+      li.textContent = "Nothing forged yet";
+      histList.appendChild(li);
+      return;
+    }
+    h.forEach(function (item) {
+      var li = document.createElement("li");
+      li.title = "Click to copy";
+      var pw = document.createElement("span");
+      pw.className = "pw";
+      pw.textContent = item.pw;
+      var bits = document.createElement("span");
+      bits.className = "bits";
+      bits.textContent = item.bits + "b";
+      li.appendChild(pw);
+      li.appendChild(bits);
+      li.addEventListener("click", function () { copyText(item.pw, null); });
+      histList.appendChild(li);
+    });
+  }
+
+  /* ---------- mode switching ---------- */
+  var MODE_CFG = {
+    random: { label: "Length", min: 8, max: 64, val: 20 },
+    phrase: { label: "Words", min: 3, max: 10, val: 4 },
+    pin: { label: "Digits", min: 4, max: 12, val: 6 }
+  };
+  function setMode(m) {
+    mode = m;
+    document.querySelectorAll(".seg [role=tab]").forEach(function (b) {
+      b.setAttribute("aria-selected", String(b.dataset.mode === m));
+    });
+    var isCipher = m === "cipher";
+    document.querySelector(".display").hidden = isCipher;
+    document.querySelector(".lenrow").hidden = isCipher;
+    el("cipherbox").hidden = !isCipher;
+    el("optgrid").style.display = (m === "pin" || isCipher) ? "none" : "";
+    if (isCipher) {
+      var pass = el("ckey").value;
+      analyze(pass, estimateBits(pass));
+      return;
+    }
+    var cfg = MODE_CFG[m];
+    lenLabel.textContent = cfg.label;
+    lenEl.min = cfg.min; lenEl.max = cfg.max; lenEl.value = cfg.val;
+    document.querySelectorAll("#optgrid .switch").forEach(function (sw) {
+      sw.hidden = sw.dataset.modes !== m;
+    });
+    sliderFill();
+    generate(true);
+  }
+
+  /* ---------- wiring ---------- */
+  document.querySelectorAll(".seg [role=tab]").forEach(function (b) {
+    b.addEventListener("click", function () { setMode(b.dataset.mode); });
+  });
+  lenEl.addEventListener("input", function () { sliderFill(); generate(false); });
+  lenEl.addEventListener("change", function () { generate(true); });
+  document.querySelectorAll("#optgrid input").forEach(function (cb) {
+    cb.addEventListener("change", function () {
+      if (mode === "random" && !activePools().length) { cb.checked = true; return; }
+      generate(true);
+    });
+  });
+  el("copy").addEventListener("click", function () { if (current) copyText(current, this); });
+  pwEl.addEventListener("click", function () { if (current) copyText(current, el("copy")); });
+  el("regen").addEventListener("click", function () {
+    this.classList.remove("spin"); void this.offsetWidth; this.classList.add("spin");
+    generate(true);
+  });
+  el("clearhist").addEventListener("click", function () {
+    try { localStorage.removeItem("keyforge-hist"); } catch (e) {}
+    renderHistory([]);
+  });
+
+  /* ---------- cipher: AES-256-GCM + PBKDF2-SHA-256 ---------- */
+  var PBKDF2_ITERATIONS = 600000;
+
+  function b64encode(bytes) {
+    var s = "";
+    for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+    return btoa(s);
+  }
+  function b64decode(str) {
+    var s = atob(str);
+    var out = new Uint8Array(s.length);
+    for (var i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
+    return out;
+  }
+
+  function deriveKey(passphrase, salt) {
+    return crypto.subtle.importKey(
+      "raw", new TextEncoder().encode(passphrase), "PBKDF2", false, ["deriveKey"]
+    ).then(function (material) {
+      return crypto.subtle.deriveKey(
+        { name: "PBKDF2", salt: salt, iterations: PBKDF2_ITERATIONS, hash: "SHA-256" },
+        material,
+        { name: "AES-GCM", length: 256 },
+        false,
+        ["encrypt", "decrypt"]
+      );
+    });
+  }
+
+  function encryptText(text, passphrase) {
+    var salt = crypto.getRandomValues(new Uint8Array(16));
+    var iv = crypto.getRandomValues(new Uint8Array(12));
+    return deriveKey(passphrase, salt).then(function (key) {
+      return crypto.subtle.encrypt(
+        { name: "AES-GCM", iv: iv }, key, new TextEncoder().encode(text)
+      );
+    }).then(function (ct) {
+      return "KF1." + b64encode(salt) + "." + b64encode(iv) + "." + b64encode(new Uint8Array(ct));
+    });
+  }
+
+  function decryptText(blob, passphrase) {
+    var parts = blob.trim().split(".");
+    if (parts.length !== 4 || parts[0] !== "KF1") {
+      return Promise.reject(new Error("NOT_BLOB"));
+    }
+    var salt, iv, ct;
+    try {
+      salt = b64decode(parts[1]); iv = b64decode(parts[2]); ct = b64decode(parts[3]);
+    } catch (e) {
+      return Promise.reject(new Error("NOT_BLOB"));
+    }
+    return deriveKey(passphrase, salt).then(function (key) {
+      return crypto.subtle.decrypt({ name: "AES-GCM", iv: iv }, key, ct);
+    }).then(function (pt) {
+      return new TextDecoder().decode(pt);
+    });
+  }
+
+  function estimateBits(pass) {
+    if (!pass) return 0;
+    var pool = 0;
+    if (/[a-z]/.test(pass)) pool += 26;
+    if (/[A-Z]/.test(pass)) pool += 26;
+    if (/[0-9]/.test(pass)) pool += 10;
+    if (/[^a-zA-Z0-9]/.test(pass)) pool += 33;
+    return Math.round(pass.length * Math.log2(pool || 1));
+  }
+
+  var cipherOut = "";
+  function showCipherResult(label, text) {
+    cipherOut = text;
+    el("coutlabel").textContent = label;
+    el("cout").textContent = text;
+    el("coutwrap").hidden = false;
+    el("cerr").hidden = true;
+  }
+  function showCipherError(msg) {
+    el("cerr").textContent = msg;
+    el("cerr").hidden = false;
+    el("coutwrap").hidden = true;
+  }
+  function setBusy(btn, busy, idleText) {
+    btn.disabled = busy;
+    btn.style.opacity = busy ? "0.6" : "";
+    btn.lastChild.textContent = busy ? " Deriving key…" : " " + idleText;
+  }
+
+  function subtleOK() {
+    if (crypto.subtle) return true;
+    showCipherError("WebCrypto unavailable — open this app over https, localhost, or directly as a local file.");
+    return false;
+  }
+
+  el("encbtn").addEventListener("click", function () {
+    var text = el("cin").value, pass = el("ckey").value, btn = this;
+    if (!subtleOK()) return;
+    if (!text) { showCipherError("Nothing to encrypt — type some text first."); return; }
+    if (!pass) { showCipherError("Passphrase required. It is the only key that can ever decrypt this."); return; }
+    setBusy(btn, true, "Encrypt");
+    encryptText(text, pass).then(function (blob) {
+      showCipherResult("Encrypted · KF1 blob", blob);
+    }).catch(function () {
+      showCipherError("Encryption failed — this browser may lack WebCrypto support.");
+    }).then(function () { setBusy(btn, false, "Encrypt"); });
+  });
+
+  el("decbtn").addEventListener("click", function () {
+    var blob = el("cin").value, pass = el("ckey").value, btn = this;
+    if (!subtleOK()) return;
+    if (!blob) { showCipherError("Paste a KF1.… blob to decrypt."); return; }
+    if (!pass) { showCipherError("Passphrase required."); return; }
+    setBusy(btn, true, "Decrypt");
+    decryptText(blob, pass).then(function (plain) {
+      showCipherResult("Decrypted", plain);
+    }).catch(function (err) {
+      showCipherError(err && err.message === "NOT_BLOB"
+        ? "Not a valid KF1 blob — expected KF1.salt.iv.ciphertext."
+        : "Decryption failed: wrong passphrase or tampered blob.");
+    }).then(function () { setBusy(btn, false, "Decrypt"); });
+  });
+
+  el("ccopy").addEventListener("click", function () { if (cipherOut) copyText(cipherOut, this); });
+  el("usepw").addEventListener("click", function () {
+    if (!current) { showCipherError("Nothing forged yet — generate a password in another tab first."); return; }
+    el("ckey").value = current;
+    analyze(current, estimateBits(current));
+  });
+  el("ckeyshow").addEventListener("click", function () {
+    var k = el("ckey");
+    k.type = k.type === "password" ? "text" : "password";
+    this.textContent = k.type === "password" ? "Show" : "Hide";
+  });
+  el("ckey").addEventListener("input", function () {
+    if (mode === "cipher") analyze(this.value, estimateBits(this.value));
+  });
+  /* ---------- about modal ---------- */
+  el("aboutbtn").addEventListener("click", function () { el("aboutoverlay").hidden = false; });
+  el("aboutclose").addEventListener("click", function () { el("aboutoverlay").hidden = true; });
+  el("aboutoverlay").addEventListener("click", function (e) {
+    if (e.target === this) this.hidden = true;
+  });
+
+  document.addEventListener("keydown", function (e) {
+    if (e.code === "Escape") { el("aboutoverlay").hidden = true; return; }
+    if (e.code === "Space" && !/INPUT|BUTTON|TEXTAREA/.test(document.activeElement.tagName)) {
+      e.preventDefault();
+      generate(true);
+    }
+  });
+
+  renderHistory(loadHistory());
+  var qmode = null;
+  try { qmode = new URLSearchParams(location.search).get("mode"); } catch (e) {}
+  if (qmode && (qmode === "cipher" || MODE_CFG[qmode])) {
+    setMode(qmode);
+  } else {
+    sliderFill();
+    generate(true);
+  }
+})();
+</script>
+
+</body>
+</html>

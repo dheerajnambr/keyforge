@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Keyforge user guide — step-by-step documentation for generating passwords, passphrases and PINs, and encrypting text with the Cipher tool.">
+<title>Keyforge — Help &amp; Documentation</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%237c5cff'/%3E%3Cstop offset='1' stop-color='%2322d3ee'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M32 12l14 6v10c0 9-6 15-14 18-8-3-14-9-14-18V18z' fill='none' stroke='white' stroke-width='4' stroke-linejoin='round'/%3E%3Ccircle cx='32' cy='28' r='4.5' fill='white'/%3E%3Crect x='30' y='31' width='4' height='9' rx='2' fill='white'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap">
+<style>
+  :root {
+    --bg: #070a14;
+    --bg-2: #0b101f;
+    --glass: rgba(255, 255, 255, 0.045);
+    --glass-2: rgba(255, 255, 255, 0.07);
+    --line: rgba(255, 255, 255, 0.09);
+    --line-hi: rgba(255, 255, 255, 0.18);
+    --text: #eef1fa;
+    --text-dim: #8b93ad;
+    --violet: #7c5cff;
+    --cyan: #22d3ee;
+    --grad: linear-gradient(100deg, #7c5cff, #22d3ee);
+    --good: #34d399;
+    --warn: #fbbf24;
+    --bad: #f87171;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { color-scheme: dark; scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Sora", "Helvetica Neue", Arial, sans-serif;
+    padding: 36px 20px 80px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .aurora { position: fixed; inset: 0; z-index: -1; overflow: hidden; background: var(--bg); }
+  .aurora::before, .aurora::after {
+    content: "";
+    position: absolute;
+    width: 60vmax; height: 60vmax;
+    border-radius: 50%;
+    filter: blur(90px);
+    opacity: 0.25;
+  }
+  .aurora::before { background: radial-gradient(circle, #6d28d9 0%, transparent 60%); top: -22vmax; left: -12vmax; }
+  .aurora::after { background: radial-gradient(circle, #0e7490 0%, transparent 60%); bottom: -25vmax; right: -15vmax; }
+
+  .wrap { width: 100%; max-width: 880px; }
+
+  .masthead { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 30px; flex-wrap: wrap; }
+  .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; color: inherit; }
+  .brand .mark {
+    width: 38px; height: 38px; border-radius: 11px;
+    background: var(--grad);
+    display: grid; place-items: center;
+    box-shadow: 0 0 24px rgba(124, 92, 255, 0.5);
+  }
+  .brand .mark svg { width: 20px; height: 20px; stroke: #fff; fill: none; stroke-width: 2; }
+  .brand h1 { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
+  .brand h1 em { font-style: normal; background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .brand .sub { font-size: 11px; color: var(--text-dim); letter-spacing: 0.12em; text-transform: uppercase; }
+  .backbtn {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 9px 16px;
+    font-size: 13px; font-weight: 600;
+    color: var(--text);
+    background: var(--glass-2);
+    border: 1px solid var(--line-hi);
+    border-radius: 10px;
+    text-decoration: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .backbtn:hover { border-color: var(--cyan); box-shadow: 0 0 16px rgba(34, 211, 238, 0.25); }
+  .backbtn svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2; }
+
+  .toc { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 34px; }
+  .toc a {
+    font-size: 12px; font-weight: 600;
+    color: var(--text-dim);
+    text-decoration: none;
+    padding: 7px 14px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--glass);
+    transition: color 0.15s, border-color 0.15s;
+  }
+  .toc a:hover { color: var(--text); border-color: var(--cyan); }
+
+  section {
+    background: var(--glass);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    padding: 28px;
+    margin-bottom: 24px;
+    scroll-margin-top: 20px;
+  }
+  section h2 {
+    margin: 0 0 6px;
+    font-size: 19px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    display: flex; align-items: center; gap: 10px;
+  }
+  section h2 .num {
+    flex: none;
+    width: 26px; height: 26px;
+    border-radius: 8px;
+    background: var(--grad);
+    color: #fff;
+    font-size: 13px; font-weight: 700;
+    display: grid; place-items: center;
+  }
+  section > p { font-size: 14px; color: var(--text-dim); line-height: 1.7; margin: 10px 0; }
+  section > p strong, li strong { color: var(--text); }
+  h3 { font-size: 14px; margin: 20px 0 8px; font-weight: 700; }
+  code {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 12px;
+    color: var(--cyan);
+    background: rgba(34, 211, 238, 0.08);
+    border: 1px solid rgba(34, 211, 238, 0.2);
+    border-radius: 5px;
+    padding: 1px 6px;
+  }
+  ol.steps, ul.plain { margin: 10px 0; padding-left: 0; list-style: none; display: grid; gap: 9px; }
+  ol.steps { counter-reset: step; }
+  ol.steps li {
+    counter-increment: step;
+    display: flex; gap: 12px; align-items: baseline;
+    font-size: 14px; color: var(--text-dim); line-height: 1.65;
+  }
+  ol.steps li::before {
+    content: counter(step);
+    flex: none;
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    background: var(--glass-2);
+    border: 1px solid var(--line-hi);
+    color: var(--cyan);
+    font-size: 12px; font-weight: 700;
+    display: grid; place-items: center;
+    transform: translateY(4px);
+  }
+  ul.plain li { font-size: 14px; color: var(--text-dim); line-height: 1.65; display: flex; gap: 10px; }
+  ul.plain li::before { content: "·"; color: var(--cyan); font-weight: 700; }
+
+  /* figures with annotation */
+  figure.shot {
+    margin: 18px 0;
+    position: relative;
+    border: 1px solid var(--line-hi);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+  }
+  figure.shot img { display: block; width: 100%; height: auto; }
+  figcaption {
+    font-size: 12px;
+    color: var(--text-dim);
+    padding: 10px 14px;
+    background: var(--bg-2);
+    border-top: 1px solid var(--line);
+  }
+  .dot {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    width: 24px; height: 24px;
+    border-radius: 50%;
+    background: var(--violet);
+    color: #fff;
+    font-size: 12px; font-weight: 700;
+    display: grid; place-items: center;
+    box-shadow: 0 0 0 3px rgba(124, 92, 255, 0.35), 0 2px 10px rgba(0,0,0,0.6);
+    z-index: 2;
+  }
+  .cursorspot { position: absolute; transform: translate(-50%, -50%); z-index: 3; pointer-events: none; }
+  .cursorspot .ring {
+    position: absolute; top: 50%; left: 50%;
+    width: 46px; height: 46px;
+    margin: -23px 0 0 -23px;
+    border-radius: 50%;
+    border: 2px solid var(--cyan);
+    animation: pulse 1.6s ease-out infinite;
+  }
+  @keyframes pulse {
+    0% { transform: scale(0.55); opacity: 1; }
+    100% { transform: scale(1.25); opacity: 0; }
+  }
+  .cursorspot svg {
+    position: absolute; top: -2px; left: -2px;
+    width: 26px; height: 26px;
+    filter: drop-shadow(0 2px 5px rgba(0,0,0,0.7));
+  }
+  @media (prefers-reduced-motion: reduce) { .cursorspot .ring { animation: none; opacity: 0.6; } }
+
+  .legend { display: grid; grid-template-columns: 1fr 1fr; gap: 7px 22px; margin-top: 14px; }
+  @media (max-width: 640px) { .legend { grid-template-columns: 1fr; } }
+  .legend div { display: flex; gap: 10px; font-size: 13px; color: var(--text-dim); line-height: 1.5; }
+  .legend b {
+    flex: none;
+    width: 21px; height: 21px;
+    border-radius: 50%;
+    background: var(--violet);
+    color: #fff;
+    font-size: 11px; font-weight: 700;
+    display: grid; place-items: center;
+  }
+
+  .callout {
+    border: 1px solid rgba(251, 191, 36, 0.4);
+    background: rgba(251, 191, 36, 0.07);
+    border-radius: 12px;
+    padding: 14px 16px;
+    font-size: 13px;
+    color: var(--text);
+    line-height: 1.65;
+    margin: 14px 0;
+  }
+  .callout.danger { border-color: rgba(248, 113, 113, 0.45); background: rgba(248, 113, 113, 0.07); }
+  .callout .ct { font-weight: 700; display: block; margin-bottom: 3px; }
+
+  table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 13px; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); color: var(--text-dim); line-height: 1.5; }
+  th { color: var(--text); font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; }
+  td:first-child { color: var(--text); font-weight: 600; white-space: nowrap; }
+
+  .kbd {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 11px;
+    border: 1px solid var(--line-hi);
+    border-bottom-width: 2px;
+    border-radius: 6px;
+    padding: 2px 8px;
+    background: var(--bg-2);
+  }
+
+  .foot { margin-top: 30px; font-size: 12px; color: var(--text-dim); text-align: center; line-height: 1.7; }
+</style>
+</head>
+<body>
+<div class="aurora"></div>
+
+<div class="wrap">
+  <header class="masthead">
+    <a class="brand" href="index.html">
+      <div class="mark"><svg viewBox="0 0 24 24"><path d="M12 3l7 2.9v5.3c0 4.4-2.9 7.4-7 8.9-4.1-1.5-7-4.5-7-8.9V5.9z" stroke-linejoin="round"/><circle cx="12" cy="10.3" r="2.1"/><path d="M12 12.6v3.2" stroke-linecap="round"/></svg></div>
+      <div>
+        <h1>Key<em>forge</em></h1>
+        <div class="sub">Help &amp; documentation · v1.2.0</div>
+      </div>
+    </a>
+    <a class="backbtn" href="index.html">
+      <svg viewBox="0 0 24 24"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
+      Back to app
+    </a>
+  </header>
+
+  <nav class="toc">
+    <a href="#overview">Interface overview</a>
+    <a href="#random">Random passwords</a>
+    <a href="#phrase">Passphrases</a>
+    <a href="#pin">PINs</a>
+    <a href="#cipher">Cipher</a>
+    <a href="#analysis">Security analysis</a>
+    <a href="#history">History &amp; copying</a>
+    <a href="#tips">Shortcuts &amp; FAQ</a>
+  </nav>
+
+  <!-- ================= OVERVIEW ================= -->
+  <section id="overview">
+    <h2><span class="num">1</span>Interface overview</h2>
+    <p>
+      Keyforge is a single screen with two halves: the <strong>generator</strong> on the left,
+      and the live <strong>security analysis</strong> panel on the right. Every change you make —
+      moving the slider, flipping a toggle, switching tabs — instantly produces a new password
+      and updates the analysis.
+    </p>
+    <figure class="shot">
+      <img src="img/random.png" alt="Keyforge main screen with the Random tab active, showing the generator on the left and the security analysis panel on the right">
+      <span class="dot" style="left:22%; top:16.8%">1</span>
+      <span class="dot" style="left:39.5%; top:21.8%">2</span>
+      <span class="dot" style="left:47.7%; top:21.8%">3</span>
+      <span class="dot" style="left:25.8%; top:30.1%">4</span>
+      <span class="dot" style="left:19.4%; top:39.6%">5</span>
+      <span class="dot" style="left:31%; top:52.7%">6</span>
+      <span class="dot" style="left:74.8%; top:27%">7</span>
+      <span class="dot" style="left:74.8%; top:60%">8</span>
+      <figcaption>The Keyforge main screen (Random mode shown).</figcaption>
+    </figure>
+    <div class="legend">
+      <div><b>1</b>Generated password — click it to copy instantly</div>
+      <div><b>2</b>Copy button — copies the current password</div>
+      <div><b>3</b>Forge button — generates a fresh password</div>
+      <div><b>4</b>Mode tabs — Random, Passphrase, PIN, Cipher</div>
+      <div><b>5</b>Length slider — drag to set size</div>
+      <div><b>6</b>Option toggles — control what goes into the password</div>
+      <div><b>7</b>Security gauge — 0–100 score with verdict</div>
+      <div><b>8</b>Composition, checklist &amp; recent history</div>
+    </div>
+  </section>
+
+  <!-- ================= RANDOM ================= -->
+  <section id="random">
+    <h2><span class="num">2</span>Random passwords</h2>
+    <p>
+      The default mode. Builds a password from random characters using the toggles you enable.
+      Best choice for account passwords stored in a password manager.
+    </p>
+    <figure class="shot">
+      <img src="img/random.png" alt="Random mode with the pointer on the Special characters toggle">
+      <span class="cursorspot" style="left:50.2%; top:52.7%">
+        <span class="ring"></span>
+        <svg viewBox="0 0 24 24"><path d="M5 3l14 8-6 1.5L16 19l-2.5 1.5L10 14l-5 4z" fill="#fff" stroke="#000" stroke-width="1.2"/></svg>
+      </span>
+      <figcaption>Click any toggle — for example Special characters — to include or exclude that character set.</figcaption>
+    </figure>
+    <ol class="steps">
+      <li>Drag the <strong>Length</strong> slider to the size you want (8–64 characters; 16–20 is a strong default).</li>
+      <li>Flip the toggles to choose what the password may contain — at least one must stay on.</li>
+      <li>Click <strong>Forge</strong> (or press <span class="kbd">Space</span>) to generate.</li>
+      <li>Click the password or the <strong>Copy</strong> button to copy it.</li>
+    </ol>
+    <h3>What each toggle does</h3>
+    <table>
+      <tr><th>Toggle</th><th>Effect</th></tr>
+      <tr><td>Uppercase</td><td>Includes <code>A–Z</code></td></tr>
+      <tr><td>Lowercase</td><td>Includes <code>a–z</code></td></tr>
+      <tr><td>Digits</td><td>Includes <code>0–9</code></td></tr>
+      <tr><td>Special characters</td><td>Includes symbols such as <code>! @ # $ %</code> — turn this off for sites that reject symbols</td></tr>
+      <tr><td>Skip look-alikes</td><td>Removes easily-confused characters (<code>O 0 l 1 I</code>) — useful when a password must be read or typed by hand</td></tr>
+      <tr><td>No repeats</td><td>Limits any single character to at most two appearances</td></tr>
+    </table>
+  </section>
+
+  <!-- ================= PASSPHRASE ================= -->
+  <section id="phrase">
+    <h2><span class="num">3</span>Passphrases</h2>
+    <p>
+      Builds a memorable password from random English words, such as
+      <code>HemlockCedarMillKindle85</code>. Easier to remember and type than random characters,
+      while staying strong — ideal for master passwords and login screens you type daily.
+    </p>
+    <figure class="shot">
+      <img src="img/phrase.png" alt="Passphrase mode with the pointer on the Words slider">
+      <span class="cursorspot" style="left:19.4%; top:39.6%">
+        <span class="ring"></span>
+        <svg viewBox="0 0 24 24"><path d="M5 3l14 8-6 1.5L16 19l-2.5 1.5L10 14l-5 4z" fill="#fff" stroke="#000" stroke-width="1.2"/></svg>
+      </span>
+      <figcaption>In Passphrase mode the slider selects the number of words (3–10).</figcaption>
+    </figure>
+    <ol class="steps">
+      <li>Click the <strong>Passphrase</strong> tab.</li>
+      <li>Drag the slider to choose the word count — 4 words is a good minimum, 5+ for important accounts.</li>
+      <li><strong>Capitalize words</strong> starts each word with a capital letter, keeping word boundaries visible.</li>
+      <li><strong>Append number</strong> adds a random two-digit number at the end — helps satisfy sites that require a digit.</li>
+    </ol>
+  </section>
+
+  <!-- ================= PIN ================= -->
+  <section id="pin">
+    <h2><span class="num">4</span>PINs</h2>
+    <p>
+      Generates a purely numeric code, 4–12 digits, for phone lock screens, SIM cards, and bank cards.
+    </p>
+    <figure class="shot">
+      <img src="img/pin.png" alt="PIN mode with the pointer on the Forge button">
+      <span class="cursorspot" style="left:47.7%; top:21.8%">
+        <span class="ring"></span>
+        <svg viewBox="0 0 24 24"><path d="M5 3l14 8-6 1.5L16 19l-2.5 1.5L10 14l-5 4z" fill="#fff" stroke="#000" stroke-width="1.2"/></svg>
+      </span>
+      <figcaption>PIN mode — pick a digit count and press Forge.</figcaption>
+    </figure>
+    <ol class="steps">
+      <li>Click the <strong>PIN</strong> tab.</li>
+      <li>Choose the number of digits with the slider — prefer 6 or more where allowed.</li>
+      <li>Press <strong>Forge</strong> until you get one you like, then copy it.</li>
+    </ol>
+    <div class="callout">
+      <span class="ct">Note</span>
+      Short PINs are inherently weak — a 4-digit PIN has only 10,000 combinations. Their security
+      relies on the device limiting attempts, not on the PIN itself.
+    </div>
+  </section>
+
+  <!-- ================= CIPHER ================= -->
+  <section id="cipher">
+    <h2><span class="num">5</span>Cipher — encrypt &amp; decrypt text</h2>
+    <p>
+      The Cipher tab locks any text behind a passphrase. Encrypting produces a single portable
+      string starting with <code>KF1.</code> — safe to store or send anywhere, because it is
+      unreadable without the passphrase. Anyone with this app and the passphrase can decrypt it.
+    </p>
+    <figure class="shot">
+      <img src="img/cipher.png" alt="Cipher mode with the pointer on the Encrypt button">
+      <span class="dot" style="left:14%; top:22%">1</span>
+      <span class="dot" style="left:12%; top:38.9%">2</span>
+      <span class="cursorspot" style="left:13.8%; top:44.3%">
+        <span class="ring"></span>
+        <svg viewBox="0 0 24 24"><path d="M5 3l14 8-6 1.5L16 19l-2.5 1.5L10 14l-5 4z" fill="#fff" stroke="#000" stroke-width="1.2"/></svg>
+      </span>
+      <figcaption>Cipher mode — text box (1), passphrase (2), then Encrypt or Decrypt.</figcaption>
+    </figure>
+    <h3>To encrypt</h3>
+    <ol class="steps">
+      <li>Click the <strong>Cipher</strong> tab.</li>
+      <li>Type or paste the text to protect into the text box.</li>
+      <li>Enter a strong passphrase — or click <strong>Use forged</strong> to reuse the password you last generated.</li>
+      <li>Click <strong>Encrypt</strong> and copy the resulting <code>KF1.…</code> string. Store or share it anywhere.</li>
+    </ol>
+    <h3>To decrypt</h3>
+    <ol class="steps">
+      <li>Paste the <code>KF1.…</code> string into the text box.</li>
+      <li>Enter the exact passphrase that was used to encrypt it.</li>
+      <li>Click <strong>Decrypt</strong> — the original text appears. A wrong passphrase shows a clear error, never wrong output.</li>
+    </ol>
+    <div class="callout danger">
+      <span class="ct">⚠️ Passphrase loss is permanent</span>
+      The passphrase is the only key. There is no recovery, reset, or backdoor — if it is lost,
+      the encrypted data cannot be recovered by anyone, including the author of this app.
+    </div>
+    <p>
+      Practical uses: keeping recovery codes in a notes app, sending a secret over chat while
+      sharing the passphrase through a different channel (for example, a phone call), or storing
+      sensitive text in cloud storage without trusting the provider.
+    </p>
+  </section>
+
+  <!-- ================= ANALYSIS ================= -->
+  <section id="analysis">
+    <h2><span class="num">6</span>Security analysis panel</h2>
+    <p>
+      The right-hand panel evaluates the current password in real time — it also rates your
+      Cipher passphrase as you type it.
+    </p>
+    <ul class="plain">
+      <li><strong>Gauge &amp; score</strong> — a 0–100 rating with a verdict: Weak, Fair, Strong, or Fortress. Aim for Strong or better.</li>
+      <li><strong>Entropy</strong> — the password's randomness measured in bits; 60+ bits is a sound target, 80+ is excellent.</li>
+      <li><strong>Time to crack</strong> — estimated time for an attacker guessing ten billion passwords per second to find yours.</li>
+      <li><strong>Composition</strong> — how many uppercase, lowercase, digit, and symbol characters the password contains.</li>
+      <li><strong>Checklist</strong> — four quick health checks: 12+ characters, 3+ character classes, 60+ bits of entropy, and no obvious runs like <code>aaa</code> or <code>123</code>.</li>
+    </ul>
+  </section>
+
+  <!-- ================= HISTORY ================= -->
+  <section id="history">
+    <h2><span class="num">7</span>History &amp; copying</h2>
+    <ul class="plain">
+      <li><strong>Copy anything with one click</strong> — the password itself, the Copy button, and every entry in Recent are all clickable. A green toast confirms the copy.</li>
+      <li><strong>Recent</strong> — keeps your last 5 generated passwords, stored only in this browser on this device. Nothing is uploaded anywhere.</li>
+      <li><strong>Clear</strong> — removes the stored history immediately. Use it on shared computers.</li>
+    </ul>
+  </section>
+
+  <!-- ================= TIPS ================= -->
+  <section id="tips">
+    <h2><span class="num">8</span>Shortcuts, tips &amp; FAQ</h2>
+    <h3>Keyboard</h3>
+    <ul class="plain">
+      <li><span class="kbd">Space</span> — generate a new password (when not typing in a field)</li>
+      <li><span class="kbd">Esc</span> — close the About dialog</li>
+    </ul>
+    <h3>FAQ</h3>
+    <table>
+      <tr><th>Question</th><th>Answer</th></tr>
+      <tr><td>Is it safe to use?</td><td>Yes — passwords are generated in your browser with its cryptographic random source and are never transmitted to or stored on any server.</td></tr>
+      <tr><td>Does it work offline?</td><td>Yes. Fonts may fall back to system defaults, but every feature keeps working.</td></tr>
+      <tr><td>Can encrypted text be opened elsewhere?</td><td>Yes — any copy of Keyforge (hosted or a local file) can decrypt a <code>KF1.…</code> string, given the right passphrase.</td></tr>
+      <tr><td>I forgot my Cipher passphrase</td><td>The data cannot be recovered. This is by design — there is no backdoor.</td></tr>
+      <tr><td>Where is my history stored?</td><td>Only in your browser's local storage on this device. The Clear button erases it.</td></tr>
+    </table>
+  </section>
+
+  <footer class="foot">
+    Keyforge v1.2.0 · Forged with care by Dheeraj ·
+    <a href="mailto:dheerajnambr@gmail.com" style="color:var(--cyan); text-decoration:none;">dheerajnambr@gmail.com</a>
+  </footer>
+</div>
+
+</body>
+</html>
